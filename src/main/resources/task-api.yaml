@@ -1,0 +1,276 @@
+openapi: 3.0.3
+info:
+  title: Task Management API
+  version: 1.0.0
+  description: Simple task management system for learning Spring Boot and Kubernetes
+  contact:
+    name: Your Name
+    email: your.email@example.com
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+  - url: https://task-api.example.com
+    description: Production server
+
+paths:
+  /api/tasks:
+    get:
+      summary: Get all tasks
+      description: Retrieve a list of all tasks
+      operationId: getAllTasks
+      tags:
+        - Tasks
+      responses:
+        '200':
+          description: List of tasks retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '500':
+          description: Internal server error
+          
+    post:
+      summary: Create a new task
+      description: Create a new task with title and description
+      operationId: createTask
+      tags:
+        - Tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskRequest'
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Invalid request data
+        '500':
+          description: Internal server error
+
+  /api/tasks/{id}:
+    get:
+      summary: Get task by ID
+      description: Retrieve a specific task by its ID
+      operationId: getTaskById
+      tags:
+        - Tasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Task ID
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Task found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '404':
+          description: Task not found
+        '500':
+          description: Internal server error
+          
+
+    put:
+      summary: Update task
+      description: Update an existing task
+      operationId: updateTask
+      tags:
+        - Tasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Task ID
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskRequest'
+      responses:
+        '200':
+          description: Task updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '404':
+          description: Task not found
+        '400':
+          description: Invalid request data
+          
+    delete:
+      summary: Delete task
+      description: Delete a task by its ID
+      operationId: deleteTask
+      tags:
+        - Tasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Task ID
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '204':
+          description: Task deleted successfully
+        '404':
+          description: Task not found
+
+  /actuator/health:
+    get:
+      summary: Health check
+      description: Check application health status
+      operationId: healthCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Application is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "UP"
+
+components:
+  schemas:
+    Task:
+      type: object
+      required:
+        - id
+        - title
+        - completed
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Unique identifier for the task
+          example: 1
+        title:
+          type: string
+          description: Task title
+          maxLength: 255
+          example: "Complete project documentation"
+        description:
+          type: string
+          description: Detailed task description
+          maxLength: 1000
+          example: "Write comprehensive documentation for the task management API"
+        completed:
+          type: boolean
+          description: Whether the task is completed
+          example: false
+        priority:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, CRITICAL]
+          description: Task priority level
+          example: "MEDIUM"
+        createdAt:
+          type: string
+          format: date-time
+          description: When the task was created
+          example: "2024-12-02T10:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the task was last updated
+          example: "2024-12-02T10:30:00Z"
+        dueDate:
+          type: string
+          format: date-time
+          description: When the task is due
+          example: "2024-12-10T17:00:00Z"
+    
+    TaskRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          description: Task title
+          maxLength: 255
+          minLength: 1
+          example: "Complete project documentation"
+        description:
+          type: string
+          description: Detailed task description
+          maxLength: 1000
+          example: "Write comprehensive documentation for the task management API"
+        priority:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, CRITICAL]
+          description: Task priority level
+          default: "MEDIUM"
+          example: "HIGH"
+        dueDate:
+          type: string
+          format: date-time
+          description: When the task is due
+          example: "2024-12-10T17:00:00Z"
+
+  responses:
+    NotFound:
+      description: The specified resource was not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Task not found"
+              timestamp:
+                type: string
+                format: date-time
+                example: "2024-12-02T10:30:00Z"
+                
+    BadRequest:
+      description: Invalid request data
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Invalid request data"
+              details:
+                type: array
+                items:
+                  type: string
+                example: ["Title is required", "Priority must be one of: LOW, MEDIUM, HIGH, CRITICAL"]
+
+tags:
+  - name: Tasks
+    description: Task management operations
+  - name: Health
+    description: Application health monitoring
